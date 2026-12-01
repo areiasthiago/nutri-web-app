@@ -9,8 +9,8 @@ import type { Achievement, Mascot } from '../lib/stats'
 import { Wordmark } from './Wordmark'
 
 // Selo de parabéns quando a pessoa está mandando bem, com compartilhamento nas
-// redes: a imagem "Meu resumo" (src/lib/shareImage.ts) leva só porcentagens e
-// contagens, nada de calorias, quantidades ou o que foi comido.
+// redes: a imagem "Meu resumo" (src/lib/shareImage.ts) leva só porcentagens,
+// contagens e minutos de treino, nada de calorias, quantidades ou o que foi comido.
 
 const APP_URL = 'https://areiasthiago.github.io/nutri-web-app/'
 

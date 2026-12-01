@@ -66,13 +66,29 @@ describe('agregação por dia', () => {
     })
     expect(days[1]).toMatchObject({ mealsDone: 0, waterMl: 0, kcal: 0, hasData: false })
   })
+
+  it('soma os treinos do dia (minutos e nomes sem repetir)', () => {
+    const days = aggregateDays(
+      input({
+        activityLogs: [
+          { log_date: '2026-10-01', name: 'Força A', duration_min: 18 },
+          { log_date: '2026-10-01', name: 'Cardio', duration_min: 13 },
+          { log_date: '2026-10-01', name: 'Cardio', duration_min: 10 },
+        ],
+      }),
+    )
+    expect(days[0]).toMatchObject({ workouts: 3, workoutMin: 41, workoutNames: ['Força A', 'Cardio'] })
+    expect(days[1]).toMatchObject({ workouts: 0, workoutMin: 0, workoutNames: [] })
+    const s = summarize(days, '2026-10-03')
+    expect(s).toMatchObject({ workoutDays: 1, workoutMin: 41 })
+  })
 })
 
 describe('resumo do período, sequência e selo', () => {
   const day = (date: string, mealsDone: number, waterMl: number): DayStat => ({
     date, mealsDone, mealsPlanned: 3, mealsOffPlan: 0, waterMl, waterTarget: 2000,
     kcal: mealsDone * 500, kcalPlan: 1500, snacks: 0, hasData: mealsDone > 0 || waterMl > 0,
-    macros: NO_MACROS, macroTargets: NO_MACROS,
+    macros: NO_MACROS, macroTargets: NO_MACROS, workouts: 0, workoutMin: 0, workoutNames: [],
   })
 
   it('médias só com os dias até hoje (o futuro não derruba a média)', () => {

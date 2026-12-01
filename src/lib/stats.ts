@@ -63,6 +63,11 @@ export type DayStat = {
   /** Meta de macros do plano por dia; null = o plano não informa. */
   macroTargets: Macros
   snacks: number
+  /** Atividades registradas no dia (treino do plano ou outra atividade). */
+  workouts: number
+  workoutMin: number
+  /** Nomes das atividades, sem repetir ("Força A", "Cardio"). */
+  workoutNames: string[]
   /** Teve algum registro (refeição ou água) — dia sem nada não conta como dia ruim do futuro. */
   hasData: boolean
 }
@@ -79,6 +84,7 @@ export type StatsInput = {
   mealLogs: LoggedMeal[]
   waterLogs: { log_date: string; ml: number }[]
   snackLogs: ({ log_date: string; kcal: number | null } & Partial<Macros>)[]
+  activityLogs?: { log_date: string; name: string; duration_min: number }[]
   /** Refeições por plano (para saber quantas o plano previa no dia). */
   mealsPerPlan: Map<string, number>
   /** Plano ativo: referência para metas e para dias sem registro. */
@@ -93,6 +99,7 @@ export function aggregateDays(input: StatsInput): DayStat[] {
     const mealsPlanned = (planId && input.mealsPerPlan.get(planId)) || input.plan.mealCount
     const water = input.waterLogs.filter((w) => w.log_date === date).reduce((s, w) => s + w.ml, 0)
     const snacks = input.snackLogs.filter((s) => s.log_date === date)
+    const acts = (input.activityLogs ?? []).filter((a) => a.log_date === date)
     const kcal =
       logs.reduce((s, l) => s + mealActualTotals(l.meal, l).kcal, 0) + snacks.reduce((s, x) => s + (x.kcal ?? 0), 0)
     const total = [
@@ -111,6 +118,9 @@ export function aggregateDays(input: StatsInput): DayStat[] {
       macros: { protein_g: total.protein_g, carbs_g: total.carbs_g, fat_g: total.fat_g },
       macroTargets: input.plan.macroTargets,
       snacks: snacks.length,
+      workouts: acts.length,
+      workoutMin: acts.reduce((s, a) => s + a.duration_min, 0),
+      workoutNames: [...new Set(acts.map((a) => a.name))],
       hasData: logs.length > 0 || water > 0 || snacks.length > 0,
     }
   })
@@ -147,6 +157,9 @@ export type PeriodSummary = {
   kcalAvg: number
   offPlanMeals: number
   snacks: number
+  /** Dias com alguma atividade registrada e minutos somados no período. */
+  workoutDays: number
+  workoutMin: number
 }
 
 /**
@@ -188,6 +201,8 @@ export function summarize(days: DayStat[], today: string, since: string | null =
     kcalAvg: avg(tracked.map((d) => d.kcal)),
     offPlanMeals: past.reduce((s, d) => s + d.mealsOffPlan, 0),
     snacks: past.reduce((s, d) => s + d.snacks, 0),
+    workoutDays: past.filter((d) => d.workouts > 0).length,
+    workoutMin: past.reduce((s, d) => s + d.workoutMin, 0),
   }
 }
 
@@ -273,7 +288,7 @@ export function macroTargetsOf(plan: Plan): Macros {
 export async function fetchStatsInput(plan: Plan, from: string, to: string): Promise<StatsInput> {
   const first = (table: string) =>
     client.from(table).select('log_date').order('log_date', { ascending: true }).limit(1)
-  const [mealLogs, waterLogs, snackLogs, meals, ...firsts] = await Promise.all([
+  const [mealLogs, waterLogs, snackLogs, activityLogs, meals, ...firsts] = await Promise.all([
     client
       .from('meal_logs')
       .select(
@@ -287,12 +302,13 @@ export async function fetchStatsInput(plan: Plan, from: string, to: string): Pro
       .lte('log_date', to),
     client.from('water_logs').select('log_date, ml').gte('log_date', from).lte('log_date', to),
     client.from('snack_logs').select('log_date, kcal, protein_g, carbs_g, fat_g').gte('log_date', from).lte('log_date', to),
+    client.from('activity_logs').select('log_date, name, duration_min').gte('log_date', from).lte('log_date', to),
     client.from('meals').select('plan_id'),
     first('meal_logs'),
     first('water_logs'),
     first('snack_logs'),
   ])
-  for (const r of [mealLogs, waterLogs, snackLogs, meals, ...firsts]) if (r.error) throw r.error
+  for (const r of [mealLogs, waterLogs, snackLogs, activityLogs, meals, ...firsts]) if (r.error) throw r.error
   const firstDates = firsts.flatMap((r) => ((r.data ?? []) as { log_date: string }[]).map((x) => x.log_date)).sort()
 
   const mealsPerPlan = new Map<string, number>()
@@ -305,6 +321,7 @@ export async function fetchStatsInput(plan: Plan, from: string, to: string): Pro
     mealLogs: (mealLogs.data ?? []) as unknown as LoggedMeal[],
     waterLogs: (waterLogs.data ?? []) as { log_date: string; ml: number }[],
     snackLogs: (snackLogs.data ?? []) as StatsInput['snackLogs'],
+    activityLogs: (activityLogs.data ?? []) as NonNullable<StatsInput['activityLogs']>,
     mealsPerPlan,
     plan: {
       target_kcal: plan.target_kcal,

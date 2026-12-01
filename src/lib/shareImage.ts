@@ -2,9 +2,9 @@ import logoLockup from '../assets/brand/logo-lockup.svg'
 
 // Imagem "Meu resumo" para postar nas redes, em primeira pessoa: faixa verde com
 // logo, mascote, título e conquista; cartão de destaque e quadros com ícone.
-// Só porcentagens e contagens — nada de calorias, mL ou o que foi comido.
+// Só porcentagens, contagens e minutos de treino — nada de calorias, mL ou o que foi comido.
 
-export type ShareIcon = 'meals' | 'water' | 'target' | 'gauge' | 'streak'
+export type ShareIcon = 'meals' | 'water' | 'target' | 'gauge' | 'streak' | 'workout'
 
 export type ShareStat = { icon: ShareIcon; label: string; value: string; sub?: string }
 
@@ -32,6 +32,7 @@ const ICON_PATHS: Record<ShareIcon, string> = {
   target: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',
   gauge: 'M4.5 17a8 8 0 1 1 15 0 M12 16.5l3.5-4.5 M12 15.5a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',
   streak: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.6 1.5-3.8 2-5.5 1 1 1.6 2 1.8 3 .5-2.8.2-5.3 1.2-7.5z',
+  workout: 'M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11',
 }
 
 /** Cor do ícone e fundo do círculo. */
@@ -41,6 +42,7 @@ const ICON_COLORS: Record<ShareIcon, { fg: string; bg: string }> = {
   target: { fg: '#d9790e', bg: '#fdeedb' },
   gauge: { fg: '#104030', bg: '#e6ece9' },
   streak: { fg: '#e5443c', bg: '#fde6e4' },
+  workout: { fg: '#6b4fc4', bg: '#ece7fa' },
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -196,11 +198,13 @@ export async function renderShareImage(s: ShareSummary): Promise<File | null> {
   s.stats.forEach((t, i) => {
     const x = PAD + (i % 2) * (tw + gap)
     const y = tilesY + Math.floor(i / 2) * (th + gap)
-    roundRect(ctx, x, y, tw, th, 36, '#f4f6f5')
+    // Quadro sozinho na última linha ocupa a largura toda.
+    const w = i === s.stats.length - 1 && i % 2 === 0 ? W - 2 * PAD : tw
+    roundRect(ctx, x, y, w, th, 36, '#f4f6f5')
     const d = 92
     drawIcon(ctx, t.icon, x + 34 + d / 2, y + th / 2, d)
     const ix = x + 34 + d + 26
-    const iw = x + tw - 24 - ix
+    const iw = x + w - 24 - ix
     ctx.textAlign = 'left'
     ctx.fillStyle = '#5b655f'
     ctx.font = font(700, 24)

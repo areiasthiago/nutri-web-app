@@ -191,7 +191,7 @@ export function StatsPage() {
       sub: `e ${summary.snacks} fora de hora`,
     },
   ]
-  // Imagem "Meu resumo" (primeira pessoa): só porcentagens e contagens, sem calorias nem quantidades.
+  // Imagem "Meu resumo" (primeira pessoa): só porcentagens, contagens e minutos de treino, sem calorias nem quantidades.
   const share: ShareContent | null = !ready ? null : shareContent(granularity, from, to, today, days, summary, streak, waterTarget, kcalPlan)
 
   return (
@@ -382,6 +382,7 @@ function shareContent(
     if (kcalPlan && d.hasData) {
       stats.push({ icon: 'gauge', label: 'Meta calórica', value: `${round(pct(d.kcal, kcalPlan))}%`, sub: kcalOnTarget(d) ? 'no alvo' : 'do total do plano' })
     }
+    if (d.workouts > 0) stats.push({ icon: 'workout', label: 'Treino', value: `${d.workoutMin} min`, sub: d.workoutNames.join(' + ') })
     const dayMacros: Macros | null = d.hasData
       ? {
           protein_g: d.macros.protein_g !== null && d.macroTargets.protein_g ? pct(d.macros.protein_g, d.macroTargets.protein_g) : null,
@@ -402,6 +403,9 @@ function shareContent(
   if (kcalPlan) stats.push({ icon: 'target', label: 'Calorias no alvo', value: `${s.kcalOkDays} de ${s.days}`, sub: s.days === 1 ? 'dia' : 'dias' })
   if (s.kcalPct !== null) stats.push({ icon: 'gauge', label: 'Meta calórica', value: `${round(s.kcalPct)}%`, sub: 'do plano, em média' })
   stats.push({ icon: 'streak', label: 'Sequência', value: n(streak, 'dia', 'dias'), sub: streak >= 2 ? 'mantendo o ritmo!' : 'com todas as refeições' })
+  if (s.workoutDays > 0) {
+    stats.push({ icon: 'workout', label: 'Dias de treino', value: `${s.workoutDays} de ${s.days}`, sub: `${formatNumber(s.workoutMin)} min no total` })
+  }
   return {
     heading: g === 'semana' ? 'Meu resumo semanal' : 'Meu resumo do mês',
     period: g === 'semana' ? `${ddmm(from)} a ${ddmm(to)}` : capitalize(fmt(from, { month: 'long', year: 'numeric' })),
