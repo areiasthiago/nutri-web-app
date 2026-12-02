@@ -190,6 +190,13 @@ export function StatsPage() {
       value: `${summary.offPlanMeals} ${summary.offPlanMeals === 1 ? 'refeição' : 'refeições'}`,
       sub: `e ${summary.snacks} fora de hora`,
     },
+    {
+      label: 'Dias de treino',
+      value: `${summary.workoutDays} de ${summary.days}`,
+      sub: summary.workoutDays
+        ? `${formatNumber(summary.workoutMin)} min · ${formatNumber(Math.round(summary.workoutKcal))} kcal gastas`
+        : 'nenhuma atividade registrada',
+    },
   ]
   // Imagem "Meu resumo" (primeira pessoa): só porcentagens, contagens e minutos de treino, sem calorias nem quantidades.
   const share: ShareContent | null = !ready ? null : shareContent(granularity, from, to, today, days, summary, streak, waterTarget, kcalPlan)
@@ -306,6 +313,26 @@ export function StatsPage() {
                   Soma das refeições marcadas e do que foi registrado fora de hora. "No alvo": até 10% acima ou abaixo do total do plano.
                 </p>
               </section>
+
+              {summary.workoutDays > 0 && (
+                <section className="info-card chart-card">
+                  <h2>Treino por dia</h2>
+                  <BarChart
+                    label="Minutos de treino e outras atividades em cada dia"
+                    values={days.map((d) => (d.date <= today ? d.workoutMin : null))}
+                    ticks={ticksFor(granularity, days, today)}
+                    color="var(--chart-workout)"
+                    formatAxis={(v) => `${round(v)} min`}
+                    initialIndex={todayIndex(days, today)}
+                    describe={(i) => {
+                      const d = days[i]
+                      if (d.date > today) return `${dayLabel(d.date)}: ainda não chegou`
+                      if (!d.workouts) return `${dayLabel(d.date)}: sem treino`
+                      return `${dayLabel(d.date)}: ${d.workoutNames.join(' + ')}, ${d.workoutMin} min (${formatNumber(Math.round(d.workoutKcal))} kcal)`
+                    }}
+                  />
+                </section>
+              )}
             </>
           )}
 
@@ -449,5 +476,13 @@ function dayTiles(day: DayStat): StatTileData[] {
       value: `${day.mealsOffPlan} ${day.mealsOffPlan === 1 ? 'refeição' : 'refeições'}`,
       sub: `e ${day.snacks} fora de hora`,
     },
+    day.workouts > 0
+      ? {
+          label: 'Treino',
+          value: `${day.workoutMin} min`,
+          sub: `${day.workoutNames.join(' + ')} · ${formatNumber(Math.round(day.workoutKcal))} kcal gastas`,
+          series: 'workout',
+        }
+      : { label: 'Treino', value: '—', sub: 'nenhuma atividade registrada' },
   ]
 }

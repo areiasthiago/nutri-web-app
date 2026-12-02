@@ -66,6 +66,8 @@ export type DayStat = {
   /** Atividades registradas no dia (treino do plano ou outra atividade). */
   workouts: number
   workoutMin: number
+  /** Gasto estimado das atividades do dia. */
+  workoutKcal: number
   /** Nomes das atividades, sem repetir ("Força A", "Cardio"). */
   workoutNames: string[]
   /** Teve algum registro (refeição ou água) — dia sem nada não conta como dia ruim do futuro. */
@@ -84,7 +86,7 @@ export type StatsInput = {
   mealLogs: LoggedMeal[]
   waterLogs: { log_date: string; ml: number }[]
   snackLogs: ({ log_date: string; kcal: number | null } & Partial<Macros>)[]
-  activityLogs?: { log_date: string; name: string; duration_min: number }[]
+  activityLogs?: { log_date: string; name: string; duration_min: number; kcal?: number }[]
   /** Refeições por plano (para saber quantas o plano previa no dia). */
   mealsPerPlan: Map<string, number>
   /** Plano ativo: referência para metas e para dias sem registro. */
@@ -120,6 +122,7 @@ export function aggregateDays(input: StatsInput): DayStat[] {
       snacks: snacks.length,
       workouts: acts.length,
       workoutMin: acts.reduce((s, a) => s + a.duration_min, 0),
+      workoutKcal: acts.reduce((s, a) => s + Number(a.kcal ?? 0), 0),
       workoutNames: [...new Set(acts.map((a) => a.name))],
       hasData: logs.length > 0 || water > 0 || snacks.length > 0,
     }
@@ -160,6 +163,7 @@ export type PeriodSummary = {
   /** Dias com alguma atividade registrada e minutos somados no período. */
   workoutDays: number
   workoutMin: number
+  workoutKcal: number
 }
 
 /**
@@ -203,6 +207,7 @@ export function summarize(days: DayStat[], today: string, since: string | null =
     snacks: past.reduce((s, d) => s + d.snacks, 0),
     workoutDays: past.filter((d) => d.workouts > 0).length,
     workoutMin: past.reduce((s, d) => s + d.workoutMin, 0),
+    workoutKcal: past.reduce((s, d) => s + d.workoutKcal, 0),
   }
 }
 
@@ -302,7 +307,7 @@ export async function fetchStatsInput(plan: Plan, from: string, to: string): Pro
       .lte('log_date', to),
     client.from('water_logs').select('log_date, ml').gte('log_date', from).lte('log_date', to),
     client.from('snack_logs').select('log_date, kcal, protein_g, carbs_g, fat_g').gte('log_date', from).lte('log_date', to),
-    client.from('activity_logs').select('log_date, name, duration_min').gte('log_date', from).lte('log_date', to),
+    client.from('activity_logs').select('log_date, name, duration_min, kcal').gte('log_date', from).lte('log_date', to),
     client.from('meals').select('plan_id'),
     first('meal_logs'),
     first('water_logs'),

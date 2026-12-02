@@ -9,6 +9,7 @@
   /* Séries dos gráficos (validadas no claro e no escuro) */
   --chart-meals: #237f58;
   --chart-water: #2f8fd1;
+  --chart-workout: #7258d0;
 
   /* Botão primário: no claro é o verde do logo; no escuro, um verde mais
      claro para não sumir no fundo (texto branco 4.9:1, botão x fundo 3.7:1). */

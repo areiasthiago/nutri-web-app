@@ -5,11 +5,11 @@ export type StatTileData = {
   sub?: string
   /** Barrinha de progresso (0–100+), na cor da série. */
   meter?: number
-  series?: 'meals' | 'water'
+  series?: 'meals' | 'water' | 'workout'
 }
 
-/** Cores das séries (as mesmas de --chart-meals e --chart-water no CSS). */
-export const SERIES_COLOR = { meals: '#237f58', water: '#2f8fd1' } as const
+/** Cores das séries (as mesmas de --chart-meals, --chart-water e --chart-workout no CSS). */
+export const SERIES_COLOR = { meals: '#237f58', water: '#2f8fd1', workout: '#7258d0' } as const
 
 export function StatTile({ label, value, sub, meter, series }: StatTileData) {
   return (
